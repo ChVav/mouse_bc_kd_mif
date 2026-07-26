@@ -1,0 +1,107 @@
+---
+output:
+  pdf_document:
+    toc: false
+    latex_engine: xelatex
+  html_document:
+    toc: false
+    paged: false
+header-includes: \usepackage{fontspec, pdfpages, graphicx} \setmainfont{Times New Roman} \pagestyle{empty}
+---
+
+```{r setup, include=FALSE, message=FALSE, echo=FALSE}
+
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+library(here)
+library(tidyverse)
+library(grid)
+library(gridExtra)
+library(VennDiagram)
+
+```
+
+```{r}
+
+pdat <- readRDS("~/Dropbox/mouse-kd/results/analysis2_celltype_adj/6-output/themes_paths_0.01.Rds") %>%
+  count(gene_region, theme_primary) %>%
+  arrange(desc(n))
+pdat$theme_primary <- factor(pdat$theme_primary, levels = rev(unique(pdat$theme_primary)))
+
+p1 <- ggplot(pdat, aes(x = theme_primary, y = n, fill = gene_region)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  coord_flip() +
+  labs(
+    x = "",
+    y = "Number of significant pathways",
+    fill = ""
+  ) +
+  scale_fill_manual(values = c("darkslategray4","darkkhaki"),
+    labels = c("Promoter" = "pCGI",
+               "Gene body" = "oCGI")) +
+  theme_classic() + 
+  theme(legend.position = "bottom")
+
+region_lists <- readRDS("~/Dropbox/mouse-kd/results/analysis2_celltype_adj/6-output/themes_paths_0.01.Rds") %>%
+  dplyr::mutate(gene_region = case_when(gene_region == "Promoter" ~ "pCGI", TRUE ~ "oCGI")) %>%
+  group_by(gene_region) %>%
+  summarise(pathways = list(unique(gs_name_norm))) %>%
+  deframe()
+overlap <- intersect(region_lists[[1]], region_lists[[2]])
+
+venn_glist <- VennDiagram::venn.diagram(
+  x = region_lists,
+  filename = NULL,
+  fill = c("darkkhaki","darkslategray4"),
+  alpha = 0.5,
+  cex = 1.2,
+  # disable category labels to avoid expanding the bbox
+  cat.cex = 0,
+  margin = 0.02
+)
+
+venn_base <- grobTree(grobs = venn_glist)
+
+# Add your own labels near the circles if needed
+label_left  <- names(region_lists)[1]
+label_right <- names(region_lists)[2]
+
+p2_grob <- grobTree(
+  venn_base,
+  # manual labels (tune x/y as needed)
+  textGrob(label_left,  x = 0.30, y = 0.92, gp = gpar(fontsize = 10, fontface = "bold")),
+  textGrob(label_right, x = 0.70, y = 0.92, gp = gpar(fontsize = 10, fontface = "bold")),
+  textGrob(
+    paste(overlap, collapse = "\n"),
+    x = 0.5, y = 0.08, just = "center", gp = gpar(fontsize = 9)
+  ),
+  linesGrob(
+    x = unit(c(0.5, 0.5), "npc"),
+    y = unit(c(0.18, 0.5), "npc"),
+    gp = gpar(lwd = 1)
+  )
+)
+```
+
+
+```{r, fig.height=8, fig.width=16}
+
+
+# combine plots #----
+invisible(grid.arrange(
+  grobs = list(
+    arrangeGrob(p1, top = textGrob(
+      "a",
+      gp = gpar(fontsize = 12, fontface = "bold"),
+      x = unit(0, "npc"),
+      hjust = 0
+    )),
+    arrangeGrob(p2_grob, top = textGrob(
+      "b",
+      gp = gpar(fontsize = 12, fontface = "bold"),
+      x = unit(0, "npc"),
+      hjust = 0
+    ))
+  ),
+  layout_matrix = rbind(c(1,2))
+))
+```
