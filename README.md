@@ -1,5 +1,5 @@
 This repository is provided for reproducibility of the accompanying manuscript: <br>
-Vavourakis CD*, Weber DD*, Aminzadeh-Gohari S*, Tevini J, Barret JE, Herzog C, Catalano L, Stefan VE, Redl E, Alkasalias T, Felder TK, Lang R, Kofler B, Widschwendter M. Ketogenic diet and mifepristone suppress mammary tumorigenesis and reverse progestin-driven epigenetic field defects.  <br>
+Vavourakis CD*, Weber DD*, Aminzadeh-Gohari S*, Tevini J, Barret JE, Herzog C, Catalano L, Stefan VE, Redl E, Alkasalias T, Felder TK, Lang R, Kofler B, Widschwendter M. Combined ketogenic diet and mifepristone reverse the epigenetic field defect preceding mammary tumorigenesis. <br>
 <br><br>
 
 **Please note**: <br>
