@@ -3,7 +3,7 @@ Vavourakis CD*, Weber DD*, Aminzadeh-Gohari S*, Tevini J, Barret JE, Herzog C, C
 <br><br>
 
 **Please note**: <br>
-* EpiMod functions from West et al (2013, *Scientific reports*, https://doi.org/10.1038/srep01630) were revised to work with igraph package version 2.2.2. Additionally, functionallity was added to remove highly dense, non-informative network regions, and to output ggplot objects. Licensing status of the original implementation is unknown. Users should cite the original work. <br> 
+* EpiMod functions from West et al (2013, *Scientific reports*, https://doi.org/10.1038/srep01630) were revised to work with igraph package version 2.2.2. Additionally, functionality was added to remove highly dense, non-informative network regions, and to output ggplot objects. Licensing status of the original implementation is unknown. Users should cite the original work. <br> 
 * TCA analysis was performed as described by Rahmani et al (2019, *Nature Communications*, https://doi.org/10.1038/s41467-019-11052-9). <br>
 <br><br>
 

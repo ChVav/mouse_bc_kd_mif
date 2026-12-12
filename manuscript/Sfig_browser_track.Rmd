@@ -1,0 +1,183 @@
+---
+output:
+  pdf_document:
+    toc: false
+    latex_engine: xelatex
+  html_document:
+    toc: false
+    paged: false
+header-includes: \usepackage{fontspec, pdfpages, graphicx} \setmainfont{Times New Roman} \pagestyle{empty}
+---
+
+```{r setup, include=FALSE, message=FALSE, echo=FALSE}
+
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+library(tidyverse)
+library(grid)
+library(gridExtra)
+library(here)
+library(patchwork)
+library(ggnewscale)
+
+source(here("src/plot_cpg_region.R"))
+
+```
+
+```{r}
+load('data/beta_final.Rdata')
+load("data/pheno.Rdata")
+
+# Issue with PC doubled columns
+tab   <- table(names(pheno))
+keep  <- names(tab)[tab == 1]        # names that occur once
+pheno  <- pheno[, keep, drop = FALSE]
+
+# Mammary gland
+pheno_sub <- droplevels(pheno[pheno$Experiment=='exp5' & pheno$Tissue.type %in% c('Breast'),])
+
+# All CpGs, not just islands
+beta_sub <- beta_final[,
+                       pheno_sub$basename,
+                       drop = FALSE]
+# Remove rows with any NA
+beta_sub <- beta_sub[!apply(beta_sub, 1, anyNA), ] #beta-value matrix, CpGs in rows and samples in columns.
+
+rownames(pheno_sub) <- pheno_sub$basename
+pheno_sub <- pheno_sub %>% dplyr::select(Treatment)#data frame, with sample IDs as row names and Treatment.
+
+# Annotation
+anno <- readRDS(file.path(results_dir,"0-output/anno_12.v1.mm10.Rds"))
+enhancer_df <- readRDS(file.path(results_dir,"3-output/enhancer_df.Rds"))
+
+rm(pheno, beta_final)
+invisible(gc())
+
+```
+
+```{r, eval = F}
+
+anno %>%
+  filter(grepl("chr[0-9XY]+-", GeneName_UCSC)) %>%
+  select(
+    Name, chr, pos,
+    GeneName_UCSC,
+    Feature_UCSC,
+    GeneName_NCBI,
+    Feature_NCBI
+  ) %>%
+  head(20)
+
+sum(grepl("chr[0-9XY]+-[0-9]+-[0-9]+", anno$GeneName_UCSC),
+    na.rm = TRUE)
+
+sum(grepl("chr[0-9XY]+:[0-9]+-[0-9]+", anno$Islands_Name),
+    na.rm = TRUE)
+
+# Note that these are not full gene annotations, but only show regionally for each CGI which gene overlaps with what gene.
+
+```
+
+
+
+```{r}
+
+# Top 4 significant CpGs with larges effect size (abs db)
+dat <- readRDS(here("results/analysis2_celltype_adj/2-output/breast_limma_celltype_adj.Rds")) %>%
+  mutate(cell = paste(keto, mifepristone, sep = " | ")) %>%
+  mutate(cell = case_when(
+    cell == "KD- | MIF-" ~ "Ctrl",
+    cell == "KD- | MIF+" ~ "MIF",
+    cell == "KD+ | MIF-" ~ "KD",
+    cell == "KD+ | MIF+" ~ "KD + MIF"
+  ))
+
+dat$cell <- factor(dat$cell, levels = c("Ctrl", "KD", "MIF", "KD + MIF"))
+dat$outcome <- gsub("_logit","",dat$outcome)
+dat <- left_join(dat,anno, by = c("outcome" = "Name"))
+
+pdat <- dat %>% dplyr::filter(cell == "Ctrl")
+
+top_pCGI <- pdat %>%
+  filter(promoter == TRUE & p.adj_cell < 0.05) %>%
+  arrange(desc(abs(delta_beta))) %>%
+  slice_head(n = 3) %>%
+  pull(outcome)
+
+top_oCGI <- pdat %>%
+  filter(promoter == FALSE & p.adj_cell < 0.05) %>%
+  arrange(desc(abs(delta_beta))) %>%
+  slice_head(n = 3) %>%
+  pull(outcome)
+
+
+```
+
+```{r}
+
+plots <- lapply(top_pCGI[1:3], function(cpg) {
+  plot_cpg_region(
+    cpg = cpg,
+    beta = beta_sub,
+    pheno = pheno_sub,
+    anno = anno,
+    enhancer = enhancer_df,
+    include_PLS = T,
+    flank = 250
+  )
+})
+
+p <- wrap_plots(
+  plots,
+  ncol = 1,
+  nrow = 3
+) +
+  plot_annotation(
+    tag_levels = "a"
+  ) 
+
+
+```
+
+
+```{r}
+
+png("~/Dropbox/mouse-kd/manuscript/Figures/supplement/Sfig_browser_pCGI.png",
+    width = 15, height = 20, units = "in", res = 600)
+
+print(p)
+dev.off()
+
+```
+
+```{r}
+
+plots <- lapply(top_oCGI[1:3], function(cpg) {
+  plot_cpg_region(
+    cpg = cpg,
+    beta = beta_sub,
+    pheno = pheno_sub,
+    anno = anno,
+    include_PLS = T,
+    flank = 250
+  )
+})
+
+p <- wrap_plots(
+  plots,
+  ncol = 1,
+  nrow = 3
+) +
+  plot_annotation(
+    tag_levels = "a"
+  ) 
+
+
+```
+
+
+```{r, fig.width = 15, fig.height = 20}
+
+print(p)
+
+```
+
