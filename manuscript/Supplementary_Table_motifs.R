@@ -7,7 +7,7 @@ library(officer)
 
 results_dir <- here("results")
 res_dir <- file.path(results_dir,"analysis2_celltype_adj/14-output")
-out_file <- file.path(res_dir,"TableSx_motif_enrichment.docx"))
+out_file <- file.path(res_dir,"TableSx_motif_enrichment.docx")
 
 motif_res <- readRDS(file.path(res_dir, "motif_enrichment_dmp.Rds"))
 
