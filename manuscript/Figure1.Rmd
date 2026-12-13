@@ -176,6 +176,37 @@ res <- interactionR(cox_int, exposure_names = c("keto", "mife"))
 # 7           Multiplicative scale  0.1649797  0.03082398 0.8830235 0.03526
 # 8                           RERI -2.6824479 -5.88755504 0.5226592 0.94953
 
+# "MIF was not associated with improved outcomes in the absence of KD (HR = 1.36, p = 0.56), but was strongly protective in KD-treated animals (HR = 0.225, p = 0.026), suggesting a context-dependent effect. In contrast, measures of additive interaction did not indicate a significant departure from additivity (RERI = −2.68, 95% CI: −5.89 to 0.52), highlighting that evidence for interaction was confined to the multiplicative scale."
+
+# Synergy 3: interaction on absolute-risk scale (reviewer) #-----
+# KM tumour risk at end of follow-up per group; interaction contrast
+# IC = R(KD+MIF) - R(KD) - R(MIF) + R(Ctrl); IC = 0 means exactly additive risk reductions
+library(boot)
+d <- droplevels(dat[!is.na(dat$Treatment) & !is.na(dat$time_to_event), ])
+t_end <- max(d$time_to_event)
+
+km_risk <- function(x) {
+  s <- summary(survfit(Surv(time_to_event, event == 1) ~ Treatment, data = x),
+               times = t_end, extend = TRUE)
+  setNames(1 - s$surv, sub("Treatment=", "", s$strata))
+}
+ic_fun <- function(x, i) {
+  r <- km_risk(x[i, ])
+  unname(r["KD+ MIF+"] - r["KD+ MIF-"] - r["KD- MIF+"] + r["KD- MIF-"])
+}
+
+km_risk(d)       # tumour risk per group at t_end
+#  KD+ MIF+  KD- MIF+  KD+ MIF-  KD- MIF-
+# 0.2727273 0.4545455 0.8181818 1.0000000
+set.seed(1)
+bt <- boot(d, ic_fun, R = 2000, strata = d$Treatment)
+bt$t0            # interaction contrast
+# [1] 0
+boot.ci(bt, type = "perc")
+# 95% percentile CI: (-0.4545, 0.4545)
+# "On the absolute-risk scale, the effects were additive: the 72.7 percentage-point reduction in tumour incidence with KD+MIF equalled the sum of the reductions with KD (18.2) and MIF (54.5) alone (interaction contrast = 0, 95% bootstrap CI −0.45 to 0.45)."
+
+
 
 p1 <- ggsurv(fit) +
   theme_classic() +
